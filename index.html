@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV Premium Maker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --bg-app: #f3f4f6;
+            --bg-card: #ffffff;
+            --text-main: #1f2937;
+            --accent: #4f46e5;
+            --border: #e5e7eb;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* MODO OSCURO */
+        .dark-mode {
+            --bg-app: #111827;
+            --bg-card: #1f2937;
+            --text-main: #f9fafb;
+            --border: #374151;
+            --accent: #818cf8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            transition: background 0.3s ease;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER */
+        header {
+            padding: 1rem 2rem;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .logo { font-weight: 700; font-size: 1.2rem; color: var(--accent); }
+
+        /* CONTENEDOR PRINCIPAL */
+        .container {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* PANEL DE EDICIÓN */
+        .editor-panel {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .input-group { display: flex; flex-direction: column; gap: 0.5rem; }
+        label { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; opacity: 0.7; }
+        
+        input, textarea {
+            padding: 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-app);
+            color: var(--text-main);
+            outline: none;
+            transition: border 0.2s;
+        }
+
+        input:focus { border-color: var(--accent); }
+
+        .btn-main {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn-main:hover { transform: translateY(-2px); opacity: 0.9; }
+
+        /* VISTA PREVIA */
+        .preview-area {
+            padding: 3rem;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+            background: #525659; /* Color fondo visor PDF */
+        }
+
+        /* HOJA DE CV */
+        #cv-paper {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            display: flex;
+            color: #333; /* Texto siempre oscuro en el papel para PDF */
+        }
+
+        .cv-sidebar {
+            width: 35%;
+            background: var(--accent);
+            color: white;
+            padding: 2.5rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .photo-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: #eee;
+            margin-bottom: 2rem;
+            overflow: hidden;
+            border: 4px solid rgba(255,255,255,0.3);
+        }
+
+        #cv-photo-preview { width: 100%; height: 100%; object-fit: cover; }
+
+        .cv-main {
+            width: 65%;
+            background: white;
+            padding: 3rem;
+        }
+
+        .cv-name { font-size: 3rem; font-weight: 700; line-height: 1; margin-bottom: 0.5rem; color: #111; }
+        .cv-job { font-size: 1.2rem; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 2rem; }
+        
+        .cv-section { margin-bottom: 2rem; }
+        .cv-section-h { 
+            font-size: 1rem; 
+            font-weight: 700; 
+            text-transform: uppercase; 
+            border-bottom: 2px solid #eee; 
+            padding-bottom: 5px; 
+            margin-bottom: 1rem;
+            color: #111;
+        }
+
+        .theme-btn {
+            background: var(--border);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="light-mode">
+
+    <header>
+        <div class="logo">CV GENIUS ⚡</div>
+        <button class="theme-btn" onclick="toggleTheme()">🌓 Cambiar Modo</button>
+    </header>
+
+    <div class="container">
+        <aside class="editor-panel">
+            <div class="input-group">
+                <label>Foto de Perfil</label>
+                <input type="file" id="upload-photo" accept="image/*">
+            </div>
+
+            <div class="input-group">
+                <label>Color Principal</label>
+                <input type="color" id="color-picker" value="#4f46e5" oninput="updateAll()">
+            </div>
+
+            <div class="input-group">
+                <label>Nombre Completo</label>
+                <input type="text" id="in-name" placeholder="Tu nombre" oninput="updateAll()">
+            </div>
+
+            <div class="input-group">
+                <label>Tu Profesión</label>
+                <input type="text" id="in-job" placeholder="Ej. Web Developer" oninput="updateAll()">
+            </div>
+
+            <div class="input-group">
+                <label>Correo</label>
+                <input type="email" id="in-email" placeholder="ejemplo@correo.com" oninput="updateAll()">
+            </div>
+
+            <div class="input-group">
+                <label>Perfil Profesional</label>
+                <textarea id="in-about" rows="8" placeholder="Cuéntales sobre ti..." oninput="updateAll()"></textarea>
+            </div>
+
+            <button class="btn-main" onclick="exportPDF()">DESCARGAR EN PDF</button>
+        </aside>
+
+        <main class="preview-area">
+            <div id="cv-paper">
+                <div class="cv-sidebar" id="sidebar-bg">
+                    <div class="photo-circle">
+                        <img id="cv-photo-preview" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=" alt="">
+                    </div>
+                    <div class="cv-section">
+                        <div class="cv-section-h" style="color: white; border-color: rgba(255,255,255,0.2);">Contacto</div>
+                        <p id="cv-email-out" style="font-size: 0.9rem;">ejemplo@correo.com</p>
+                    </div>
+                </div>
+
+                <div class="cv-main">
+                    <h1 class="cv-name" id="cv-name-out">TU NOMBRE</h1>
+                    <h2 class="cv-job" id="cv-job-out">TU PROFESIÓN</h2>
+                    
+                    <div class="cv-section">
+                        <h3 class="cv-section-h">Sobre Mí</h3>
+                        <p id="cv-about-out" style="line-height: 1.6; color: #4b5563;">
+                            Rellena los datos a la izquierda para ver tu CV actualizado en tiempo real.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 1. MODO OSCURO
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+        }
+
+        // 2. ACTUALIZACIÓN AUTOMÁTICA
+        function updateAll() {
+            const name = document.getElementById('in-name').value || "TU NOMBRE";
+            const job = document.getElementById('in-job').value || "TU PROFESIÓN";
+            const email = document.getElementById('in-email').value || "ejemplo@correo.com";
+            const about = document.getElementById('in-about').value || "Rellena los datos a la izquierda...";
+            const accentColor = document.getElementById('color-picker').value;
+
+            // Inyectar texto
+            document.getElementById('cv-name-out').innerText = name.toUpperCase();
+            document.getElementById('cv-job-out').innerText = job.toUpperCase();
+            document.getElementById('cv-email-out').innerText = email;
+            document.getElementById('cv-about-out').innerText = about;
+
+            // Inyectar colores
+            document.getElementById('sidebar-bg').style.background = accentColor;
+            document.getElementById('cv-job-out').style.color = accentColor;
+            
+            // Cambiar variables de CSS dinámicamente para la interfaz
+            document.documentElement.style.setProperty('--accent', accentColor);
+        }
+
+        // 3. CARGA DE IMAGEN
+        document.getElementById('upload-photo').addEventListener('change', function(e) {
+            const reader = new FileReader();
+            reader.onload = function() {
+                document.getElementById('cv-photo-preview').src = reader.result;
+            }
+            if(e.target.files[0]) reader.readAsDataURL(e.target.files[0]);
+        });
+
+        // 4. EXPORTAR A PDF
+        function exportPDF() {
+            const element = document.getElementById('cv-paper');
+            const opt = {
+                margin: 0,
+                filename: 'Mi_CV_Profesional.pdf',
+                image: { type: 'jpeg', quality: 1 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            
+            // Efecto visual de carga
+            const btn = document.querySelector('.btn-main');
+            btn.innerText = "PROCESANDO...";
+            btn.disabled = true;
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                btn.innerText = "DESCARGAR EN PDF";
+                btn.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>
